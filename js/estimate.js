@@ -4,6 +4,7 @@
   const form = document.getElementById("estimate-form");
   if (!form) return;
 
+  const rates = Object.freeze({ standard: 30, shadow: 45, floating: 60, bathroom: 50 });
   const lang = document.documentElement.lang || "ru";
   const locale = lang === "tr" ? "tr-TR" : lang === "en" ? "en-US" : "ru-RU";
   const result = document.getElementById("estimate-result");
@@ -35,7 +36,7 @@
     const mixed = kind === "mixed";
     const area = sumRooms(field("dimensions").value);
     const bath = mixed ? sumRooms(field("bathArea").value) : 0;
-    const rate = {standard:30, shadow:45, floating:60}[field("ceiling").value];
+    const rate = rates[field("ceiling").value];
     if (!area || (mixed && !bath) || !rate) return null;
     const rows = [];
     let total = 0;
@@ -44,8 +45,8 @@
       total += cost;
       rows.push(label + " · " + fmt(amount) + " " + unit + " × " + price + " $ = " + fmt(cost) + " $");
     }
-    add(kind === "bathroom" ? "Санузлы" : "Комнаты", area, "м²", kind === "bathroom" ? Math.max(50,rate) : rate);
-    if (mixed) add("Санузлы", bath, "м²", 50);
+    add(kind === "bathroom" ? "Санузлы" : "Комнаты", area, "м²", kind === "bathroom" ? Math.max(rates.bathroom, rate) : rate);
+    if (mixed) add("Санузлы", bath, "м²", rates.bathroom);
     const labels = [
       ["niche","Ниша","м","nicheKind"],
       ["spots","Монтаж спотов","шт.",15],
@@ -104,11 +105,10 @@
   function calculate() {
     if (detailed) return project();
     const area = parseArea(field("dimensions").value);
-    const rates = { standard: 30, shadow: 45, floating: 60 };
     let rate = rates[field("ceiling").value];
     if (!field("spaceType").value || !rate || !Number.isFinite(area) || area <= 0 || area > 10000) return null;
     if (field("spaceType").value === "mixed") return null;
-    if (field("spaceType").value === "bathroom") rate = Math.max(rate, 50);
+    if (field("spaceType").value === "bathroom") rate = Math.max(rate, rates.bathroom);
     return { area, rate, total: Math.ceil(area * rate) };
   }
 
