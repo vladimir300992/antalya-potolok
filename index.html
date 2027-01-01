@@ -110,7 +110,11 @@
     />
     <script defer="True" src="/js/estimate.js?v=20270101-rates"></script>
   <link rel="alternate" hreflang="en" href="https://antalya-potolok.com/en/" />
-</head>
+<style>
+      @media(min-width:701px){.project-grid.rooms-four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      .rooms-four .project-card img{aspect-ratio:4/3;height:auto;object-fit:cover}
+    </style>
+  </head>
   <body>
     <a class="skip" href="#main">Перейти к содержанию</a>
     <header class="site-header">
@@ -260,8 +264,9 @@
             ><button aria-pressed="false" data-filter="bathroom" type="button">
               Ванная
             </button>
+          <button aria-pressed="false" data-filter="kids" type="button">Детская</button>
           </div>
-          <div class="project-grid">
+          <div class="project-grid rooms-four">
             <a
               class="project-card"
               data-room="living"
@@ -294,6 +299,10 @@
                 <p>Встроенные светильники ↗</p>
               </div></a
             >
+          <a class="project-card" data-room="kids" href="/rphotos.html#kids">
+              <img src="/img/projects/kids-circle.webp" alt="Круглая световая линия в натяжном потолке детской комнаты" width="1152" height="864" loading="lazy" decoding="async" />
+              <div><h3>Детская</h3><p>Круглая световая линия ↗</p></div>
+            </a>
           </div>
           <p aria-live="polite" class="project-status"></p>
           <a
