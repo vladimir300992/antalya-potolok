@@ -72,6 +72,18 @@
   }
 
   const params = new URLSearchParams(window.location.search);
+  if (lang === "ru" && params.get("city") === "alanya" && !field("district").value) {
+    field("district").value = "Алания";
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = "Для Алании и Махмутлара расчёт индивидуальный по плану и адресу. Укажите свой район. Выезд в сумму по площади не входит.";
+    form.prepend(note);
+  }
+  if (lang === "ru" && params.get("room") === "bathroom") {
+    field("spaceType").value = "bathroom";
+    field("ceiling").value = "standard";
+    if (!field("rooms").value) field("rooms").value = "Ванная";
+  }
   const packageType = params.get("ceiling");
   const service = params.get("service");
   if (["standard", "shadow", "floating"].includes(packageType)) field("ceiling").value = packageType;
@@ -123,7 +135,9 @@
       const value = (element.selectedOptions ? element.selectedOptions[0].textContent : element.value).trim();
       if (value) lines.push(`${label}: ${value}`);
     });
-    lines.push(message(calculate()));
+    const estimate = calculate();
+    if (estimate || lang !== "ru") lines.push(message(estimate));
+    else lines.push("Прошу уточнить стоимость по указанным данным.");
     track("whatsapp_estimate");
     window.location.assign(
       `https://wa.me/905348287110?text=${encodeURIComponent(lines.join("\n"))}`,

@@ -27,6 +27,8 @@ document.addEventListener("click", (event) => {
   if (!link || typeof window.ym !== "function") return;
   const href = link.getAttribute("href");
   const goal = href.startsWith("tel:") ? "phone_click"
-    : /^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(href) ? "whatsapp_click" : null;
+    : /^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(href) ? "whatsapp_click"
+    : /^https:\/\/t\.me\//.test(href) ? "telegram_click"
+    : /^https:\/\/(www\.)?instagram\.com\//.test(href) ? "instagram_click" : null;
   if (goal) window.ym(104430694, "reachGoal", goal, { language: document.documentElement.lang || "ru" });
 });
