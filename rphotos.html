@@ -52,7 +52,13 @@
       rel="alternate"
     />
   <link rel="alternate" hreflang="en" href="https://antalya-potolok.com/en/projects.html" />
-</head>
+<style>
+      #living-track{scroll-margin-top:110px}
+      .room-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.4vw,18px)}
+      .room-views img{display:block;width:100%;height:auto;border-radius:14px}
+      @media(max-width:640px){.room-views a:nth-child(-n+2){grid-column:1/-1}}
+    </style>
+  </head>
   <body class="inner-page">
     <a class="skip" href="#main">Перейти к содержанию</a>
     <header class="site-header">
@@ -89,6 +95,16 @@
       <section class="page-content">
         <div class="container">
           <h1 class="page-title">Наши работы</h1>
+          <div class="work-section" id="living-track">
+            <h2>Гостиная с треком и подсветкой штор</h2>
+            <p>Над диваном и журнальным столиком встроили в потолок прямоугольный трек. На нём чередуются линейные светильники и поворотные споты. Вдоль окон подсветили шторы.</p>
+            <div class="room-views">
+              <a href="/img/projects/living-room-overview.webp"><img src="/img/projects/living-room-overview.webp" alt="Гостиная с чёрным треком, точечными светильниками и подсветкой штор" width="1440" height="1080" loading="eager" decoding="async" /></a>
+              <a href="/img/projects/living-room-tracks.webp"><img src="/img/projects/living-room-tracks.webp" alt="Встроенный прямоугольный трек с линейными и поворотными светильниками" width="1440" height="1080" loading="eager" decoding="async" /></a>
+              <a href="/img/projects/living-room-sofa.webp"><img src="/img/projects/living-room-sofa.webp" alt="Угол трека над диваном в гостиной" width="1080" height="1440" loading="lazy" decoding="async" /></a>
+              <a href="/img/projects/living-room-curtains.webp"><img src="/img/projects/living-room-curtains.webp" alt="Подсветка штор вдоль окна рядом со встроенным треком" width="1080" height="1440" loading="lazy" decoding="async" /></a>
+            </div>
+          </div>
           <div class="work-section" id="bathroom">
             <h2>Натяжной потолок в ванной</h2>
             <p>
