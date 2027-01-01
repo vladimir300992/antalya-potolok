@@ -189,19 +189,26 @@ document.querySelectorAll('[data-package], [data-room-estimate]').forEach((link)
 // Owner-supplied total, rendered in HTML as well as in the animation.
 const projectCounter = document.querySelector('[data-count]');
 if (projectCounter && !reducedMotion.matches && 'IntersectionObserver' in window) {
+  const total = Number(projectCounter.dataset.count);
+  const duration = 3200;
+  projectCounter.setAttribute('aria-label', String(total));
+  projectCounter.textContent = '0';
   const observer = new IntersectionObserver((entries) => {
     if (!entries.some((entry) => entry.isIntersecting)) return;
     observer.disconnect();
-    const total = Number(projectCounter.dataset.count);
-    projectCounter.setAttribute('aria-label', String(total));
     const start = performance.now();
     const frame = (now) => {
-      const progress = Math.min((now - start) / 1000, 1);
-      projectCounter.textContent = String(Math.round(total * (1 - (1 - progress) ** 3)));
-      if (progress < 1 && !reducedMotion.matches) requestAnimationFrame(frame);
-      else projectCounter.textContent = String(total);
+      const progress = Math.max(0, Math.min((now - start) / duration, 1));
+      if (progress === 1 || reducedMotion.matches) {
+        projectCounter.textContent = String(total);
+        return;
+      }
+      // Reserve the final number for the last frame, letting the last few steps linger.
+      const count = Math.floor(total * (1 - (1 - progress) ** 2.35));
+      if (projectCounter.textContent !== String(count)) projectCounter.textContent = String(count);
+      requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-  }, { threshold: .5 });
+  }, { threshold: 0 });
   observer.observe(projectCounter);
 }
