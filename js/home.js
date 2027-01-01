@@ -177,10 +177,13 @@ document.querySelectorAll('[data-package], [data-room-estimate]').forEach((link)
     if (!form) return;
     const ceiling = form.elements.namedItem('ceiling');
     const room = form.elements.namedItem('spaceType');
-    if (link.dataset.package) ceiling.value = link.dataset.package;
+    if (link.dataset.package) {
+      ceiling.value = link.dataset.package;
+      if (document.documentElement.lang === 'ru' && room.value === 'bathroom') room.value = 'regular';
+    }
     if (link.dataset.roomEstimate) {
       room.value = link.dataset.roomEstimate;
-      if (!ceiling.value) ceiling.value = 'standard';
+      if (!ceiling.value || ceiling.value === 'unknown') ceiling.value = 'standard';
     }
     form.dispatchEvent(new Event('change', { bubbles: true }));
   });

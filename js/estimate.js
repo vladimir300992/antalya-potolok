@@ -22,7 +22,87 @@
     return room ? number(room[1]) * number(room[2]) : null;
   }
 
+  const detailed = lang === "ru" && !!field("bathArea");
+  const fmt = value => value.toLocaleString("ru-RU", {maximumFractionDigits: 4});
+  function sumRooms(raw) {
+    const areas = raw.replaceAll("*", "×").split("+").map(parseArea);
+    if (areas.some(x => !Number.isFinite(x) || x <= 0)) return null;
+    const area = Number(areas.reduce((sum, x) => sum + x, 0).toFixed(6));
+    return area > 0 && area <= 10000 ? area : null;
+  }
+  function project() {
+    const kind = field("spaceType").value;
+    const mixed = kind === "mixed";
+    const area = sumRooms(field("dimensions").value);
+    const bath = mixed ? sumRooms(field("bathArea").value) : 0;
+    const rate = {standard:30, shadow:45, floating:60}[field("ceiling").value];
+    if (!area || (mixed && !bath) || !rate) return null;
+    const rows = [];
+    let total = 0;
+    function add(label, amount, unit, price) {
+      const cost = Math.ceil(Number((amount * price).toFixed(6)));
+      total += cost;
+      rows.push(label + " · " + fmt(amount) + " " + unit + " × " + price + " $ = " + fmt(cost) + " $");
+    }
+    add(kind === "bathroom" ? "Санузлы" : "Комнаты", area, "м²", kind === "bathroom" ? Math.max(50,rate) : rate);
+    if (mixed) add("Санузлы", bath, "м²", 50);
+    const labels = [
+      ["niche","Ниша","м","nicheKind"],
+      ["spots","Монтаж спотов","шт.",15],
+      ["track","Трек","м","trackKind"],
+      ["lines","Линия с лентой","м",44]
+    ];
+    const included = field("extras").checked;
+    let pending = false;
+    for (const [key,label,unit,price] of labels) {
+      const el = field(key);
+      if (!el.validity.valid) return null;
+      const qty = Number(el.value);
+      if (!qty) continue;
+      if (!included) { pending = true; continue; }
+      const choice = typeof price === "string" ? field(price) : null;
+      add(choice ? label + " (" + choice.selectedOptions[0].textContent.split(" · ")[0] + ")" : label,
+        qty, unit, choice ? Number(choice.value) : price);
+    }
+    const title = "Предварительно от " + fmt(total) + " $";
+    const note = (pending ? "Дополнительные работы пока не включены. " : "") +
+      "Выезд, геометрию и комплектацию освещения уточним по плану. Итог согласуем после замера.";
+    return {title, rows, note, total};
+  }
+  function projectText(value) {
+    return [value.title,...value.rows,value.note].join("\n");
+  }
+  function refreshFields() {
+    const mixed = field("spaceType").value === "mixed";
+    document.getElementById("area-label").textContent = mixed ? "Комнаты без санузлов, м² или размеры" : "Площадь или размеры";
+    document.getElementById("bath-label").hidden = !mixed;
+    field("bathArea").disabled = !mixed;
+    field("bathArea").required = mixed;
+    const show = field("extras").checked;
+    document.getElementById("extra-options").hidden = !show;
+    field("nicheKind").parentElement.hidden = !Number(field("niche").value);
+    field("trackKind").parentElement.hidden = !Number(field("track").value);
+  }
+  function showProject(value) {
+    if (!value) {
+      const invalid = ["niche","spots","track","lines"].some(n=>!field(n).validity.valid);
+      result.textContent = invalid ? "Проверьте количество спотов и длины дополнительных элементов." :
+        !sumRooms(field("dimensions").value) ? "Введите площадь или размеры, например 20 + 3×4." :
+        field("spaceType").value === "mixed" && !sumRooms(field("bathArea").value) ? "Укажите площадь санузлов отдельно." :
+        "Выберите тип потолка для расчёта или отправьте план мастеру.";
+      return;
+    }
+    const make = (cls, text) => {
+      const el = document.createElement("span");
+      el.className = cls;
+      el.textContent = text;
+      return el;
+    };
+    result.replaceChildren(make("estimate-total",value.title),make("estimate-breakdown",value.rows.join("\n")),make("estimate-help",value.note));
+  }
+
   function calculate() {
+    if (detailed) return project();
     const area = parseArea(field("dimensions").value);
     const rates = { standard: 30, shadow: 45, floating: 60 };
     let rate = rates[field("ceiling").value];
@@ -33,6 +113,7 @@
   }
 
   function message(estimate) {
+    if (detailed && estimate) return projectText(estimate);
     if (field("spaceType").value === "mixed") {
       if (lang === "tr")
         return "Banyo ve diğer odalar farklı başlangıç fiyatlarına sahiptir. Alanları ayrı yazın; bu toplam için tek rakam göstermiyoruz. Ayrıntılı ön fiyatı WhatsApp'ta hazırlayalım.";
@@ -65,7 +146,8 @@
   let resultTracked = false;
   function render(event) {
     const estimate = calculate();
-    result.textContent = message(estimate);
+    if (detailed) { refreshFields(); showProject(estimate); }
+    else result.textContent = message(estimate);
     if (!event) return;
     if (!started) { track("estimate_start"); started = true; }
     if (estimate && !resultTracked) { track("estimate_result"); resultTracked = true; }
@@ -84,6 +166,17 @@
     field("ceiling").value = "standard";
     if (!field("rooms").value) field("rooms").value = "Ванная";
   }
+  if (detailed) {
+    const example = params.get("example");
+    if (example === "2plus1" || example === "3plus1") {
+      const small = example === "2plus1";
+      field("spaceType").value = "mixed";
+      field("dimensions").value = small ? "26 + 14 + 10 + 6" : "26 + 12 + 14 + 12 + 10 + 6";
+      field("bathArea").value = small ? "4" : "4 + 4";
+      field("ceiling").value = small ? "standard" : "shadow";
+      field("rooms").value = small ? "Квартира 2+1" : "Квартира 3+1";
+    }
+  }
   const packageType = params.get("ceiling");
   const service = params.get("service");
   if (["standard", "shadow", "floating"].includes(packageType)) field("ceiling").value = packageType;
@@ -96,6 +189,13 @@
   if (serviceLabels[lang]?.[service] && !field("details").value) field("details").value = serviceLabels[lang][service];
   render();
 
+  if (detailed) {
+    form.addEventListener("invalid", event => {
+      const section = event.target.closest("details");
+      if (section) section.open = true;
+    }, true);
+    window.addEventListener("pageshow", () => render());
+  }
   form.addEventListener("input", render);
   form.addEventListener("change", render);
   form.addEventListener("submit", (event) => {
@@ -132,6 +232,10 @@
 
     Object.entries(labels).forEach(([name, label]) => {
       const element = field(name);
+      if (detailed && name === "dimensions" && field("spaceType").value === "mixed") {
+        lines.push("Комнаты без санузлов: " + element.value.trim(), "Санузлы: " + field("bathArea").value.trim());
+        return;
+      }
       const value = (element.selectedOptions ? element.selectedOptions[0].textContent : element.value).trim();
       if (value) lines.push(`${label}: ${value}`);
     });
